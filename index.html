@@ -1,0 +1,377 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Kuis Informatika - Level Up!</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <link href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.0.0/css/all.min.css" rel="stylesheet">
+    <style>
+        @import url('https://fonts.googleapis.com/css2?family=Fredoka:wght@400;600&display=swap');
+
+        :root {
+            --p-red: #ffadad; --p-orange: #ffd6a5; --p-yellow: #fdffb6;
+            --p-green: #caffbf; --p-blue: #9bf6ff; --p-indigo: #a0c4ff;
+            --p-purple: #bdb2ff; --p-pink: #ffc6ff;
+        }
+
+        body {
+            font-family: 'Fredoka', sans-serif;
+            background: linear-gradient(135deg, var(--p-blue), var(--p-pink), var(--p-yellow));
+            min-height: 100vh;
+            /* Memperbaiki masalah scroll */
+            overflow-y: auto; 
+            margin: 0;
+            padding: 20px 0;
+        }
+
+        .glass {
+            background: rgba(255, 255, 255, 0.9);
+            backdrop-filter: blur(10px);
+            border-radius: 2rem;
+            border: 6px solid white;
+            box-shadow: 0 20px 50px rgba(0,0,0,0.1);
+        }
+
+        /* Animations */
+        @keyframes rainbow-float {
+            0% { transform: translateY(50px) scale(0.5); opacity: 0; }
+            50% { transform: translateY(0) scale(1.2); opacity: 1; }
+            100% { transform: translateY(-50px) scale(1); opacity: 0; }
+        }
+
+        @keyframes lightning-flash {
+            0%, 100% { opacity: 0; transform: scale(1); }
+            10%, 90% { opacity: 1; transform: scale(1.1); }
+            20%, 40%, 60%, 80% { filter: brightness(2); color: #fff; }
+        }
+
+        @keyframes sleep-zz {
+            0% { transform: translate(0, 0); opacity: 0; }
+            50% { transform: translate(20px, -20px); opacity: 1; }
+            100% { transform: translate(40px, -40px); opacity: 0; }
+        }
+
+        .overlay {
+            position: fixed;
+            top: 0; left: 0; width: 100%; height: 100%;
+            display: none;
+            flex-direction: column;
+            align-items: center;
+            justify-content: center;
+            z-index: 1000;
+            pointer-events: none;
+            background: rgba(255, 255, 255, 0.4);
+        }
+
+        /* Correct Animation: Rainbow */
+        .rainbow-anim {
+            width: 200px; height: 100px;
+            background: radial-gradient(circle at bottom, transparent 20%, #ffadad 20%, #ffd6a5 35%, #fdffb6 50%, #caffbf 65%, #9bf6ff 80%);
+            clip-path: ellipse(50% 100% at 50% 100%);
+            animation: rainbow-float 1.5s ease-out forwards;
+        }
+
+        /* Wrong Animation: Lightning */
+        .lightning-anim {
+            font-size: 120px;
+            color: #ffd6a5;
+            filter: drop-shadow(0 0 10px gold);
+            animation: lightning-flash 0.8s ease-in-out forwards;
+        }
+
+        /* Timeout Animation: Sleeping Cloud */
+        .sleep-cloud {
+            font-size: 100px;
+            color: #7f8c8d;
+            position: relative;
+        }
+        .zz-text {
+            position: absolute;
+            font-size: 30px;
+            font-weight: bold;
+            color: #555;
+            animation: sleep-zz 2s infinite;
+        }
+
+        .option-btn {
+            transition: all 0.2s;
+            border: 3px solid transparent;
+            cursor: pointer;
+        }
+        .option-btn:hover {
+            transform: scale(1.02);
+            border-color: var(--p-indigo);
+            background-color: white;
+        }
+
+        .timer-bar {
+            height: 12px;
+            border-radius: 6px;
+            background: #eee;
+            overflow: hidden;
+        }
+        .timer-fill {
+            height: 100%;
+            background: linear-gradient(to right, var(--p-green), var(--p-red));
+            width: 100%;
+            transition: width 1s linear;
+        }
+
+        .level-badge {
+            background: linear-gradient(45deg, var(--p-indigo), var(--p-purple));
+            color: white;
+            padding: 4px 15px;
+            border-radius: 99px;
+            font-weight: bold;
+        }
+    </style>
+</head>
+<body>
+
+    <!-- Overlay Animations -->
+    <div id="overlay-correct" class="overlay">
+        <div class="rainbow-anim"></div>
+        <h2 class="text-3xl font-bold text-green-500 mt-4 bg-white px-6 py-2 rounded-full shadow-lg">Jawaban Benar! 🌈</h2>
+    </div>
+
+    <div id="overlay-wrong" class="overlay">
+        <div class="lightning-anim"><i class="fas fa-bolt"></i></div>
+        <h2 class="text-3xl font-bold text-red-500 mt-4 bg-white px-6 py-2 rounded-full shadow-lg">Aduhh, Salah! ⚡</h2>
+    </div>
+
+    <div id="overlay-timeout" class="overlay">
+        <div class="sleep-cloud">
+            <i class="fas fa-cloud"></i>
+            <span class="zz-text" style="top: -20px; right: -20px;">ZzZ</span>
+            <span class="zz-text" style="top: -40px; right: -40px; animation-delay: 0.5s;">ZzZ</span>
+        </div>
+        <h2 class="text-3xl font-bold text-gray-600 mt-4 bg-white px-6 py-2 rounded-full shadow-lg">ZzZzZz... Waktu Habis!</h2>
+    </div>
+
+    <!-- Main Container -->
+    <div id="game-container" class="max-w-2xl w-full mx-auto px-4">
+        
+        <!-- Start Screen -->
+        <div id="screen-start" class="glass p-8 md:p-12 text-center">
+            <div class="mb-6 inline-block p-4 bg-white rounded-full shadow-inner">
+                <i class="fas fa-gamepad text-5xl text-indigo-400"></i>
+            </div>
+            <h1 class="text-3xl md:text-4xl font-bold mb-4 text-indigo-700">Quiz Master: Dampak Sosial Informatika</h1>
+            <p class="text-gray-600 mb-8 leading-relaxed">Uji pengetahuanmu tentang dunia digital dalam 3 Level seru! <br>Awas, jangan sampai ketiduran ya! 😴</p>
+            <button onclick="startGame()" class="w-full bg-[#a0c4ff] text-white py-4 px-8 rounded-2xl text-xl font-bold hover:shadow-lg transition transform hover:-translate-y-1">Ayo Mulai! 🚀</button>
+        </div>
+
+        <!-- Level Transition Screen -->
+        <div id="screen-level" class="glass p-10 text-center hidden">
+            <h2 id="level-title" class="text-5xl font-bold mb-4 text-purple-600">Level 1</h2>
+            <p id="level-desc" class="text-xl text-gray-500 mb-8">Tingkat: Mudah</p>
+            <div class="p-6 bg-yellow-50 rounded-2xl mb-8 border-2 border-yellow-100">
+                <p class="text-sm text-yellow-700">Tips: Baca pertanyaan dengan teliti, perhatikan sisa waktumu!</p>
+            </div>
+            <button onclick="nextQuestion()" class="bg-[#caffbf] text-gray-700 py-3 px-10 rounded-full font-bold text-lg hover:scale-105 transition">Siap, Mulai!</button>
+        </div>
+
+        <!-- Quiz Screen -->
+        <div id="screen-quiz" class="glass p-6 md:p-8 hidden">
+            <div class="flex justify-between items-center mb-6">
+                <div class="level-badge">
+                    Lvl <span id="display-level">1</span>
+                </div>
+                <div class="font-bold text-xl text-gray-700">Skor: <span id="display-score" class="text-indigo-600">0</span></div>
+            </div>
+
+            <div class="timer-bar mb-6">
+                <div id="timer-fill" class="timer-fill"></div>
+            </div>
+
+            <div id="question-box">
+                <h3 id="question-text" class="text-xl md:text-2xl font-bold text-gray-800 mb-8 leading-tight">Memuat pertanyaan...</h3>
+                <div id="options-container" class="grid grid-cols-1 gap-4">
+                    <!-- Options generated here -->
+                </div>
+            </div>
+        </div>
+
+        <!-- Final Result Screen -->
+        <div id="screen-result" class="glass p-10 text-center hidden">
+            <h2 class="text-4xl font-bold mb-2">Misi Selesai! 🏆</h2>
+            <p class="text-gray-500">Skor Akhir Perolehanmu:</p>
+            <div class="text-7xl font-bold my-6 text-indigo-600" id="final-score">0</div>
+            <p id="result-message" class="text-gray-600 text-lg mb-8 bg-white p-4 rounded-xl">Kamu luar biasa!</p>
+            <button onclick="location.reload()" class="w-full bg-[#ffadad] text-white py-4 px-10 rounded-2xl font-bold text-xl shadow-lg hover:brightness-110 transition">Main Lagi 🔄</button>
+        </div>
+
+    </div>
+
+    <script>
+        // Data Kuis sesuai Materi Dampak Sosial Informatika
+        const quizData = [
+            {
+                level: 1,
+                title: "Level 1: Dasar Digital",
+                difficulty: "Mudah",
+                time: 15,
+                questions: [
+                    { q: "Apa dampak positif media sosial bagi pendidikan?", a: ["Bisa menyontek jawaban", "Mendapatkan sumber belajar tambahan", "Bisa bermain game saat jam pelajaran", "Mengurangi waktu tidur"], c: 1 },
+                    { q: "Salah satu dampak negatif media sosial terhadap interaksi sosial adalah...", a: ["Makin akrab dengan tetangga", "Lebih suka mengobrol langsung", "Terasing dari lingkungan nyata (antisosial)", "Membantu kerja bakti"], c: 2 },
+                    { q: "Media sosial memungkinkan kita untuk...", a: ["Mencuri data orang lain", "Berinteraksi secara virtual tanpa batas jarak", "Menjadi orang jahat tanpa ketahuan", "Menghapus semua tugas sekolah"], c: 1 }
+                ]
+            },
+            {
+                level: 2,
+                title: "Level 2: Keamanan & Etika",
+                difficulty: "Sedang",
+                time: 12,
+                questions: [
+                    { q: "Cyberbullying adalah tindakan menyakiti orang lain lewat...", a: ["Surat fisik", "Media digital / Internet", "Bisikan langsung", "Olahraga bersama"], c: 1 },
+                    { q: "Manakah yang merupakan cara melindungi data pribadi?", a: ["Menulis password di meja sekolah", "Menggunakan password yang mudah ditebak", "Mengaktifkan verifikasi dua langkah (2FA)", "Membagikan kode OTP ke teman"], c: 2 },
+                    { q: "Apa yang harus kamu lakukan jika melihat aksi cyberbullying?", a: ["Ikut berkomentar jahat", "Menonton saja", "Melaporkan konten/akun tersebut", "Memberikan jempol (Like)"], c: 2 }
+                ]
+            },
+            {
+                level: 3,
+                title: "Level 3: Literasi & Jejak Digital",
+                difficulty: "Sulit",
+                time: 10,
+                questions: [
+                    { q: "Ciri berita Hoax yang paling sering ditemukan adalah...", a: ["Bahasa sopan dan sumber terpercaya", "Judul sangat provokatif dan meminta disebar", "Isinya sangat membosankan", "Penulisnya menggunakan nama asli"], c: 1 },
+                    { q: "Mengapa jejak digital disebut berbahaya jika negatif?", a: ["Karena bisa hilang sendiri", "Karena tidak ada yang melihat", "Karena sulit dihapus dan bisa memengaruhi masa depan", "Karena hanya tersimpan di memori HP"], c: 2 },
+                    { q: "Etika digital (Netiquette) mengajarkan kita untuk...", a: ["Bebas bicara apa saja karena tidak tatap muka", "Memperlakukan orang lain seperti di dunia nyata", "Hanya berteman dengan orang kaya", "Menyebarkan rahasia orang demi konten"], c: 1 }
+                ]
+            }
+        ];
+
+        let currentLvlIdx = 0;
+        let currentQuesIdx = 0;
+        let totalScore = 0;
+        let timeLeft = 0;
+        let timerInterval;
+        let canAnswer = true;
+
+        function showScreen(name) {
+            ['start', 'level', 'quiz', 'result'].forEach(s => {
+                document.getElementById('screen-' + s).classList.add('hidden');
+            });
+            document.getElementById('screen-' + name).classList.remove('hidden');
+        }
+
+        function startGame() {
+            currentLvlIdx = 0;
+            currentQuesIdx = 0;
+            totalScore = 0;
+            startLevelTransition();
+        }
+
+        function startLevelTransition() {
+            const level = quizData[currentLvlIdx];
+            document.getElementById('level-title').innerText = level.title;
+            document.getElementById('level-desc').innerText = "Tingkat: " + level.difficulty;
+            showScreen('level');
+        }
+
+        function nextQuestion() {
+            const level = quizData[currentLvlIdx];
+            
+            if (currentQuesIdx >= level.questions.length) {
+                currentLvlIdx++;
+                currentQuesIdx = 0;
+                if (currentLvlIdx >= quizData.length) {
+                    endGame();
+                    return;
+                } else {
+                    startLevelTransition();
+                    return;
+                }
+            }
+
+            canAnswer = true;
+            showScreen('quiz');
+            const question = level.questions[currentQuesIdx];
+            document.getElementById('display-level').innerText = level.level;
+            document.getElementById('display-score').innerText = totalScore;
+            document.getElementById('question-text').innerText = question.q;
+            
+            const container = document.getElementById('options-container');
+            container.innerHTML = '';
+            question.a.forEach((opt, idx) => {
+                const btn = document.createElement('button');
+                btn.className = "option-btn w-full p-4 text-left rounded-2xl bg-white shadow-sm font-semibold text-gray-700 border-2 border-gray-100 hover:border-indigo-300";
+                btn.innerText = opt;
+                btn.onclick = () => checkAnswer(idx);
+                container.appendChild(btn);
+            });
+
+            startTimer(level.time);
+        }
+
+        function startTimer(seconds) {
+            clearInterval(timerInterval);
+            timeLeft = seconds;
+            updateTimerBar();
+            
+            timerInterval = setInterval(() => {
+                timeLeft -= 0.1;
+                updateTimerBar();
+                if (timeLeft <= 0) {
+                    clearInterval(timerInterval);
+                    if (canAnswer) handleTimeout();
+                }
+            }, 100);
+        }
+
+        function updateTimerBar() {
+            const level = quizData[currentLvlIdx];
+            const perc = (timeLeft / level.time) * 100;
+            document.getElementById('timer-fill').style.width = Math.max(0, perc) + '%';
+        }
+
+        function checkAnswer(idx) {
+            if (!canAnswer) return;
+            canAnswer = false;
+            clearInterval(timerInterval);
+
+            const correctIdx = quizData[currentLvlIdx].questions[currentQuesIdx].c;
+            
+            if (idx === correctIdx) {
+                totalScore += (currentLvlIdx + 1) * 10;
+                showOverlay('correct');
+            } else {
+                showOverlay('wrong');
+            }
+
+            setTimeout(() => {
+                currentQuesIdx++;
+                nextQuestion();
+            }, 1800);
+        }
+
+        function handleTimeout() {
+            canAnswer = false;
+            showOverlay('timeout');
+            setTimeout(() => {
+                currentQuesIdx++;
+                nextQuestion();
+            }, 2300);
+        }
+
+        function showOverlay(type) {
+            const el = document.getElementById('overlay-' + type);
+            el.style.display = 'flex';
+            setTimeout(() => { el.style.display = 'none'; }, type === 'timeout' ? 2300 : 1800);
+        }
+
+        function endGame() {
+            showScreen('result');
+            document.getElementById('final-score').innerText = totalScore;
+            let msg = "";
+            const maxScore = 180; // (3*10 + 3*20 + 3*30)
+            if (totalScore >= 150) msg = "Luar Biasa! Kamu adalah Penjaga Dunia Digital yang Sejati! 💎";
+            else if (totalScore >= 80) msg = "Bagus Sekali! Kamu sudah paham cara berinternet yang aman. 🌟";
+            else msg = "Jangan menyerah! Ayo baca lagi buku Informatikanya agar makin jago. 📚";
+            document.getElementById('result-message').innerText = msg;
+        }
+
+    </script>
+</body>
+</html>
